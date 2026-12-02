@@ -30,13 +30,13 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Implement last, since the frontend tests mock `fetch` and are independent of the backend. Build the shared API client in `src/api`, then the four page components, each handling three states: loading (`role="status"`), data/empty state, and API failure (`role="alert"`). Keep components presentation-only; all HTTP calls go through the API client using relative `/api` paths so the Vite proxy handles routing.
+- Logic tier decision: Implement after the data tier, one capability per test-driven loop in order of dependency: teams → activities → leaderboard → workout suggestions. Keep routes thin (request parsing, status codes) and put business rules in `src/services`. Validate IDs before Mongoose queries so malformed input returns deliberate 4xx responses, never a 500 from a cast error.
+- Data tier decision: Implement first, since API tests and seed data depend on the schemas. Add required fields and validation to the four Mongoose models (User, Team, Activity, Workout) so `validateSync()` reports missing fields, then align `src/scripts/seed.ts`. Verify with `npm run test:data` before moving to the logic tier.
+- Activity tracking approach: `POST /api/activities` validates that `userId` and `teamId` are well-formed ObjectIds referencing existing documents (4xx otherwise), then stores `user`, `team`, `type`, and `minutes` with computed `points` and `occurredAt`. `GET /api/activities` lists stored activities.
+- Team management approach: `POST /api/teams` creates a team preserving submitted `name` and `mascot`, rejecting a missing name with `400`. `GET /api/teams` lists teams with their members.
+- Leaderboard approach: `GET /api/leaderboard` aggregates activity points per team (sum of `points`), sorts highest first, and maps to `{ teamName, totalPoints, rank }` with a 1-based rank.
+- Workout suggestions approach: `GET /api/workouts/suggestions/:userEmail` looks up the seeded user by email (deliberate 4xx such as `404` when absent), derives the dominant focus from the user's goal and recent activity types, and returns workouts with the matching `focus` first plus a `reason` explaining the match.
 
 ## Test plan
 
